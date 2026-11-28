@@ -1,29 +1,72 @@
 {
   "name": "cap-js-plugin-template",
   "version": "1.0.0",
-  "description": "Template for building SAP CAP CDS plugins with TypeScript",
+  "description": "Production-ready template for building SAP CAP plugins for npm and SAP BTP",
   "private": true,
-  "main": "cds-plugin.js",
+  "type": "commonjs",
+  "main": "dist/main.js",
   "types": "dist/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    },
+    "./plugin": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    },
+    "./cds-plugin": {
+      "types": "./dist/cds-plugin.d.ts",
+      "default": "./cds-plugin.js"
+    },
+    "./cds-plugin.js": {
+      "types": "./dist/cds-plugin.d.ts",
+      "default": "./cds-plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "cds-plugin.js",
+    "dist/",
+    "!dist/**/*.map",
+    "!dist/**/*.d.ts.map",
+    "CHANGELOG.md"
+  ],
   "scripts": {
-    "build": "tsc",
+    "clean": "node -e \"const fs=require('node:fs');for(const dir of ['dist','coverage'])fs.rmSync(dir,{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc",
     "build:watch": "tsc --watch",
     "test": "jest --forceExit",
-    "test:unit": "jest --forceExit --testPathPattern='test/[^/]+\\.test\\.ts$'",
-    "test:integration": "jest --forceExit --testPathPattern='test/integration'",
-    "test:dry-run": "jest --forceExit --testPathPattern='test/integration'",
-    "lint": "eslint .",
+    "pretest": "npm run build",
+    "test:unit": "jest --forceExit --testPathPattern='test/unit'",
+    "test:integration": "npm run build && jest --forceExit --testPathPattern='test/integration'",
+    "test:coverage": "jest --forceExit --testPathPattern='test/unit' --coverage",
+    "test:watch": "jest --watch --testPathPattern='test/unit'",
+    "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepublishOnly": "npm run build"
+    "verify": "node scripts/verify-package.mjs",
+    "check:size": "node scripts/check-pack-size.mjs",
+    "check:publint": "publint --strict",
+    "check:types": "attw --pack . --profile node16",
+    "check:package": "npm run build && npm run verify && npm run check:size && npm run check:publint && npm run check:types",
+    "template:init": "node scripts/init-template.mjs",
+    "template:check": "node scripts/check-publishable.mjs",
+    "prepublishOnly": "node scripts/check-publishable.mjs && npm run build && npm run verify"
   },
   "keywords": [
     "sap",
+    "btp",
     "cap",
     "cds",
     "cds-plugin",
     "cap-plugin",
+    "plugin-template",
+    "typescript",
     "template"
   ],
   "engines": {
@@ -33,37 +76,36 @@
     "@sap/cds": ">=9"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@cap-js/cds-test": "^1.0.2",
+    "@cap-js/cds-types": "^0.20.0",
+    "@cap-js/sqlite": "^2.4.3",
     "@sap/cds": "^9",
     "@sap/cds-dk": "^9",
-    "@cap-js/sqlite": "^1",
-    "@cap-js/cds-test": "^0",
-    "eslint": "^9",
-    "typescript-eslint": "^8",
-    "eslint-config-prettier": "^9",
-    "prettier": "^3",
-    "jest": "^29",
-    "ts-jest": "^29",
-    "typescript": "^5",
-    "@types/jest": "^29",
-    "@types/node": "^22",
-    "semantic-release": "^23",
-    "@semantic-release/changelog": "^6",
-    "@semantic-release/git": "^10"
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.20.7",
+    "chai": "^6.3.0",
+    "chai-as-promised": "^8.0.2",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "jest": "^29.7.0",
+    "prettier": "^3.10.1",
+    "publint": "^0.3.25",
+    "ts-jest": "^29.4.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
   },
-  "files": [
-    "cds-plugin.js",
-    "dist/",
-    "LICENSE",
-    "README.md"
-  ],
+  "allowScripts": {
+    "better-sqlite3": true
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_ORG/cap-js-plugin-template.git"
+    "url": "git+https://github.com/SanjayBabuSP/cap-js-plugin-template.git"
   },
   "bugs": {
-    "url": "https://github.com/YOUR_ORG/cap-js-plugin-template/issues"
+    "url": "https://github.com/SanjayBabuSP/cap-js-plugin-template/issues"
   },
-  "homepage": "https://github.com/YOUR_ORG/cap-js-plugin-template#readme",
+  "homepage": "https://github.com/SanjayBabuSP/cap-js-plugin-template#readme",
   "author": "",
-  "license": "Apache-2.0"
+  "license": "MIT"
 }

@@ -13,6 +13,10 @@
         "credentials": {
           "url": ":memory:"
         }
+      },
+      "pluginTemplate": {
+        "enabled": true,
+        "demoHeader": "x-cap-plugin-demo"
       }
     }
   }

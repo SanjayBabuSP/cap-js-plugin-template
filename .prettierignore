@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-test/
+coverage/
+package-lock.json
+CHANGELOG.md
+
+# Local planning notes (not part of the template)
+npm-ideas.md

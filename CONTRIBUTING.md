@@ -1,41 +1,62 @@
-# Contributing to cap-js-plugin-template
+# Contributing
 
-Thank you for your interest in contributing!
+Thanks for contributing to this SAP CAP plugin.
 
-## Getting Started
+## Setup
 
-1. Fork and clone the repository
-2. Install dependencies: `npm install`
-3. Build: `npm run build`
-4. Run tests: `npm test`
+```bash
+npm install
+npm run build
+npm test
+```
 
-## Development Workflow
+Requires Node.js 20 or newer.
 
-1. Create a feature branch: `git checkout -b feat/my-feature`
-2. Make your changes in `src/`
-3. Build: `npm run build`
-4. Run tests: `npm test`
-5. Run linting: `npm run lint`
-6. Commit using [Conventional Commits](https://www.conventionalcommits.org/):
-   - `feat: add new feature` (minor version bump)
-   - `fix: fix a bug` (patch version bump)
-   - `docs: update documentation`
-   - `test: add tests`
-   - `chore: tooling changes`
-7. Push and open a pull request
+## Development workflow
 
-## Code Style
+1. Create a branch: `git checkout -b feat/my-feature`.
+2. For any non-trivial change, write `docs/02-research/YYYY-MM-DD-slug.md` and
+   `docs/03-plans/YYYY-MM-DD-slug.md` **before** editing source code.
+3. Implement in `src/` and add or update tests.
+4. Update `docs/01-canonical/AI_WIKI.md` in the same change.
+5. Run the full gate:
 
-- ESLint and Prettier are configured — run `npm run lint` and `npm run format`
-- Use `cds.log('plugin')` for logging (never `console.log`)
-- Source code is TypeScript in `src/`
+   ```bash
+   npm run format:check
+   npm run lint
+   npm run test:unit
+   npm run test:integration
+   npm run check:package
+   ```
 
-## Testing
+6. Commit with [Conventional Commits](https://www.conventionalcommits.org/):
 
-- Unit tests go in `test/plugin.test.ts`
-- Test CAP app lives in `test/app/`
-- Run with `npm test`
+   - `feat: add ...` (minor)
+   - `fix: correct ...` (patch)
+   - `docs: ...`, `test: ...`, `chore: ...`
+   - `feat!: ...` or a `BREAKING CHANGE:` footer (major)
 
-## Releasing
+7. Open a pull request. CI runs formatting, lint, coverage, packaging and the
+   Node 20/22/24 matrix on Ubuntu and Windows.
 
-Releases are automated via semantic-release on the `main` branch. Commit messages determine the version bump — no manual version changes needed.
+## Code style
+
+- TypeScript, strict mode, no `any` in `src/`.
+- CAP types come from `@cap-js/cds-types`.
+- Use `cds.log(LOG_NAMESPACE)`; never `console` in `src/`.
+- No explanatory inline comments. Use TSDoc for exported API and
+  `TODO(template):` markers for scaffolding. Rationale belongs in the wiki.
+- Validate configuration instead of trusting user input.
+
+## Tests
+
+- Unit tests: `test/unit/`.
+- Integration tests: `test/integration/` against `test/app/`.
+- Every bug fix should add a regression test that fails without the fix.
+- Keep unit coverage above the thresholds in `jest.config.js`.
+
+## Releases
+
+Releases are automated by release-please from Conventional Commits. Do not
+edit `package.json` versions or `CHANGELOG.md` by hand. Publishing uses npm
+Trusted Publishing (OIDC) and runs only when `package.json` is not private.

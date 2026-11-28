@@ -1,216 +1,383 @@
 # cap-js-plugin-template
 
-> A TypeScript template for building SAP CAP CDS plugins
+[![CI](https://github.com/SanjayBabuSP/cap-js-plugin-template/actions/workflows/ci.yml/badge.svg)](https://github.com/SanjayBabuSP/cap-js-plugin-template/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/cap-js-plugin-template.svg)](LICENSE)
+[![node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 
-## Overview
+> A production-ready template for building SAP CAP plugins that are published to
+> npm and consumed on SAP BTP.
 
-This is a starter template for creating [SAP CAP](https://cap.cloud.sap/) plugins using TypeScript. It follows the `cds-plugin.js` auto-discovery convention and provides a well-structured foundation with build tooling, testing, and CI-ready configuration.
+This template packages the full lifecycle of a CAP plugin: typed runtime
+extension points, validated configuration, unit and integration tests against a
+real CAP server, npm packaging checks, release-please automation with OIDC
+publishing, and a documentation workflow for humans and AI agents.
 
-Use this template to build your own CAP plugin — just clone, rename, and implement your logic.
+It is intentionally small. Clone it, run the initializer, and implement your
+plugin; the surrounding engineering is already done.
 
-## Getting Started
+---
 
-### 1. Clone & Rename
+## Table of contents
+
+- [Features](#features)
+- [Quick start](#quick-start)
+- [What the initializer changes](#what-the-initializer-changes)
+- [Project structure](#project-structure)
+- [How CAP plugins work](#how-cap-plugins-work)
+- [How this template works](#how-this-template-works)
+- [Configuration](#configuration)
+- [Customization guide](#customization-guide)
+- [Testing](#testing)
+- [Packaging and publishing](#packaging-and-publishing)
+- [Scripts](#scripts)
+- [Documentation workflow](#documentation-workflow)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Features
+
+- **CAP auto-discovery** through the root `cds-plugin.js` entrypoint and an
+  `exports` map that also works with `require.resolve('<pkg>/cds-plugin')`.
+- **Fully typed** with `@cap-js/cds-types`; no `any` in `src/`.
+- **Validated configuration** with a conventional `cds.requires.<key>` location,
+  a top-level fallback and frozen defaults.
+- **Single extension point** (`applyPlugin`) plus one lifecycle hook, so the
+  template is easy to reason about and easy to replace.
+- **Real integration tests** that start an in-process CAP server, seed data and
+  prove the plugin was auto-loaded.
+- **Packaging gate** with build verification, `publint`, Are the Types Wrong,
+  tarball size budget and a publishability check.
+- **Release automation** with release-please, canary versions and npm Trusted
+  Publishing (OIDC, provenance, no `NPM_TOKEN`).
+- **Template initializer** that renames the package, config key, log namespace,
+  repository URLs and manifests in one step.
+- **Documented workflow** for research, plans and decisions, modeled on the
+  `xdp-pdf-renderer` engineering setup.
+
+---
+
+## Quick start
+
+### 1. Create your repository
+
+Use this repository as a GitHub template, or clone it:
 
 ```bash
-# Clone the template
-git clone https://github.com/YOUR_ORG/cap-js-plugin-template.git my-cap-plugin
+git clone https://github.com/SanjayBabuSP/cap-js-plugin-template.git my-cap-plugin
 cd my-cap-plugin
-
-# Update package.json name, description, repository URLs
 ```
 
-### 2. Install Dependencies
+### 2. Initialize the package
+
+```bash
+npm run template:init -- --name @acme/cap-audit --repo acme/cap-audit \
+  --description "Audit-log helpers for SAP CAP" --author "Jane Doe"
+```
+
+Run `npm run template:init` without arguments for interactive prompts.
+`--dry-run` previews the changes without writing them.
+
+### 3. Install, build, test
 
 ```bash
 npm install
-```
-
-### 3. Build
-
-```bash
 npm run build
-```
-
-### 4. Run Tests
-
-```bash
 npm test
 ```
 
-## Project Structure
+### 4. Implement your plugin
 
-```
-├── cds-plugin.js          # CAP auto-discovery entrypoint (JS — required by CAP)
+- configuration: `src/config.ts`
+- behaviour: `src/index.ts`
+- lifecycle hook: `src/cds-plugin.ts`
+- identity: `src/meta.ts` (the initializer already handles it)
+
+### 5. Publish when ready
+
+Remove `"private": true` (or re-run the initializer with `--publish`), configure
+an npm Trusted Publisher, and push to `main`. See
+[Packaging and publishing](#packaging-and-publishing).
+
+---
+
+## What the initializer changes
+
+`npm run template:init -- --name <package>` rewrites:
+
+| File                            | Change                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `package.json`                  | name, version `0.1.0`, description, author, repository, bugs, homepage |
+| `src/meta.ts`                   | `PLUGIN_NAME`, `CONFIG_KEY`, `LOG_NAMESPACE`                           |
+| `test/app/package.json`         | the `cds.requires.<config-key>` section                                |
+| `test/`, `docs/`, `scripts/`    | package-name and owner references                                      |
+| `README.md`                     | replaced with a plugin-focused starter README                          |
+| `.release-please-manifest.json` | resets to `0.1.0`                                                      |
+| `package-lock.json`             | root name and version (if the lockfile exists)                         |
+
+The script excludes itself, refuses to run twice without `--force`, validates the
+npm package name and derives `CONFIG_KEY` from the unscoped package name
+(`@acme/cap-audit` → `capAudit`). Use `--config-key` and `--log-namespace` to
+override.
+
+---
+
+## Project structure
+
+```text
+.
+├── cds-plugin.js              CAP auto-discovery entrypoint (JS, required)
 ├── src/
-│   ├── index.ts           # Plugin core logic (applyPlugin)
-│   ├── config.ts          # Configuration interface & defaults
-│   ├── utils.ts           # Utility helpers
-│   └── main.ts            # Public API barrel export
-├── dist/                  # Compiled output (generated by `npm run build`)
+│   ├── cds-plugin.ts          lifecycle hook and service filter
+│   ├── index.ts               applyPlugin() — your extension point
+│   ├── config.ts              typed config, defaults and validation
+│   ├── meta.ts                package name, config key, log namespace
+│   ├── types.ts               aliases for @cap-js/cds-types
+│   ├── utils.ts               small pure helpers
+│   └── main.ts                public API barrel
 ├── test/
-│   ├── plugin.test.ts     # Unit tests
-│   └── app/               # Minimal CAP test application
-│       ├── db/schema.cds
-│       └── srv/service.cds
-├── tsconfig.json
-├── jest.config.js
-├── eslint.config.js
+│   ├── unit/                  config, hooks and helper tests
+│   ├── integration/           real CAP server tests
+│   ├── helpers/               mock CDS runtime
+│   ├── app/                   minimal CAP app with seed data
+│   └── setup.ts               CDS_PLUGINS injection
+├── scripts/
+│   ├── init-template.mjs      rename/bootstrap a derived package
+│   ├── verify-package.mjs     build and export verification
+│   ├── check-publishable.mjs  blocks template/private/placeholder publishes
+│   └── check-pack-size.mjs    tarball size budget
+├── docs/                      canonical wiki, research, plans, decisions, reference
+├── .github/workflows/         CI, release and PR labelling
+├── release-please-config.json
 └── package.json
 ```
 
-## How CAP Plugins Work
+---
 
-CAP automatically loads any npm dependency that has a `cds-plugin.js` file in its package root. This file is the entrypoint where you hook into CAP lifecycle events.
+## How CAP plugins work
 
-### Lifecycle Hooks
+CAP scans the dependencies and devDependencies of the host project and loads
+`<package>/cds-plugin` for every package that exposes it. Keep the root
+`cds-plugin.js` file and the `./cds-plugin` export; both are part of the
+contract.
 
-| Hook                         | When it fires                  | Use case                           |
-| ---------------------------- | ------------------------------ | ---------------------------------- |
-| `cds.on('loaded', model)`    | CDS model is loaded            | Modify/extend the model            |
-| `cds.on('connect', service)` | A service connects             | Wrap RemoteService methods         |
-| `cds.on('serving', service)` | An app service is being served | Add handlers to ApplicationService |
-| `cds.once('served', ())`     | All services are served        | Post-startup logic                 |
+| Hook                           | When it fires            | Typical use                               |
+| ------------------------------ | ------------------------ | ----------------------------------------- |
+| `cds.on('loaded', model)`      | CDS model is loaded      | Extend or inspect the model               |
+| `cds.on('connect', service)`   | A service connects       | Wrap `RemoteService` methods              |
+| `cds.on('serving', service)`   | An app service is served | Register handlers on `ApplicationService` |
+| `cds.once('served', () => {})` | All services served      | Post-startup work                         |
 
-### Service Types
+| Service class            | Description                 |
+| ------------------------ | --------------------------- |
+| `cds.ApplicationService` | Services defined in `srv/`  |
+| `cds.RemoteService`      | External/remote connections |
+| `cds.MessagingService`   | Messaging services          |
+| `cds.DatabaseService`    | Database services           |
 
-| Class                    | Description                           |
-| ------------------------ | ------------------------------------- |
-| `cds.ApplicationService` | Services defined in your srv/ folder  |
-| `cds.RemoteService`      | External/remote service connections   |
-| `cds.MessagingService`   | Messaging services (Event Mesh, etc.) |
-| `cds.DatabaseService`    | Database services                     |
+The template uses `serving` with `ApplicationService`. Change
+`src/cds-plugin.ts` to target another hook or service type.
 
-## Customization Guide
+---
 
-### 1. Define Your Config (`src/config.ts`)
+## How this template works
 
-Update the `PluginConfig` interface and `DEFAULTS` with your plugin's settings. Replace the `myPlugin` config key with your own:
-
-```typescript
-export interface PluginConfig {
-  enabled: boolean;
-  myOption: string;
-}
-
-export const DEFAULTS: PluginConfig = {
-  enabled: true,
-  myOption: 'default-value',
-};
+```mermaid
+flowchart LR
+    A["CAP starts"] --> B["cds-plugin.js"]
+    B --> C["dist/cds-plugin.js"]
+    C --> D{"cds.on('serving')"}
+    D -->|ApplicationService| E["applyPlugin(cds, service)"]
+    E --> F["getConfig(cds)"]
+    F --> G{"enabled?"}
+    G -->|no| H["log and return"]
+    G -->|yes| I["register handlers / wrap methods"]
 ```
 
-Users configure it in their `package.json` or `.cdsrc.json`:
+`applyPlugin` is the only function that touches a service. Keep it that way:
+when CAP changes or a second lifecycle hook is needed, the change stays in
+`src/cds-plugin.ts`.
+
+The optional `demoHeader` setting registers a `before('READ', '*')` handler and
+sets an HTTP response header. It is off by default; the test app enables it so
+the integration suite can prove discovery, configuration and request handling
+end-to-end. Replace it with real behaviour.
+
+---
+
+## Configuration
+
+Users configure the plugin through `cds.env` (`package.json` or `.cdsrc.json`).
+Precedence, highest first:
+
+1. `cds.requires.<config-key>` — conventional plugin location
+2. `cds.<config-key>` — top-level convenience location
+3. `DEFAULTS` in `src/config.ts`
 
 ```json
 {
   "cds": {
-    "myPlugin": {
-      "enabled": true,
-      "myOption": "custom-value"
+    "requires": {
+      "pluginTemplate": {
+        "enabled": true,
+        "demoHeader": false
+      }
     }
   }
 }
 ```
 
-### 2. Implement Your Logic (`src/index.ts`)
+| Field        | Type              | Default | Behaviour                                            |
+| ------------ | ----------------- | ------- | ---------------------------------------------------- |
+| `enabled`    | `boolean`         | `true`  | Master switch                                        |
+| `demoHeader` | `string \| false` | `false` | Demo response header; replace with your own settings |
 
-The `applyPlugin` function receives the CDS runtime and a matched service instance. Add event handlers, wrap methods, or decorate the service:
+Configuration sections are validated field by field. Non-object sections and
+wrong value types are ignored, and `DEFAULTS` is frozen.
+
+---
+
+## Customization guide
+
+### 1. Define configuration (`src/config.ts`)
+
+Add fields to `PluginConfig`, set safe defaults, and validate them in
+`readConfigSection`. Unknown or malformed user input is ignored by design.
+
+### 2. Implement behaviour (`src/index.ts`)
 
 ```typescript
-export function applyPlugin(cds: any, service: any): void {
-  service.before('READ', '*', (req: any) => {
-    cds.log('plugin').info('Intercepted READ on', req.target?.name);
-  });
-}
+service.before('READ', '*', (req) => {
+  LOG.debug('READ', req.target?.name);
+});
 ```
 
-### 3. Choose Your Hook (`cds-plugin.js`)
+You can also wrap methods, decorate the service or register `on`/`after`
+handlers. Keep long-running work async and avoid logging payloads.
 
-Update the lifecycle hook and service filter in `cds-plugin.js` to match your use case:
+### 3. Choose the hook (`src/cds-plugin.ts`)
 
-```javascript
-// For RemoteService plugins:
+```typescript
 cds.on('connect', (service) => {
   if (service instanceof cds.RemoteService) {
     applyPlugin(cds, service);
   }
 });
-
-// For ApplicationService plugins:
-cds.on('serving', (service) => {
-  if (service instanceof cds.ApplicationService) {
-    applyPlugin(cds, service);
-  }
-});
 ```
 
-### 4. Add Utilities (`src/utils.ts`)
+### 4. Add helpers (`src/utils.ts`)
 
-Place reusable helpers in `src/utils.ts` and import them from your plugin logic.
+Keep pure helpers there; add unit tests in `test/unit/`.
 
-## Configuration
+### 5. Update the test app (`test/app/`)
 
-Users of your plugin configure it via `cds.env` (package.json or .cdsrc.json):
+Add services, entities and seed CSV files under `test/app/db/data/`. The
+integration suite starts the app in-process.
 
-```json
-{
-  "cds": {
-    "myPlugin": {
-      "enabled": true
-    }
-  }
-}
+---
+
+## Testing
+
+```bash
+npm run test:unit          # fast, no build required
+npm run test:integration   # builds, then starts an in-process CAP server
+npm run test:coverage      # unit coverage with thresholds
+npm test                   # build + all suites
 ```
 
-## Scripts
+- Unit tests use a mock CDS runtime (`test/helpers/mock-cds.ts`).
+- Integration tests inject the real entrypoint through `CDS_PLUGINS`
+  (`test/setup.ts`), so they exercise `cds-plugin.js` → `dist/cds-plugin.js`
+  without installing the package into the test app.
+- Coverage thresholds are enforced in `jest.config.js` (90% statements, lines
+  and functions; 85% branches).
 
-| Script                | Description                   |
-| --------------------- | ----------------------------- |
-| `npm run build`       | Compile TypeScript to `dist/` |
-| `npm run build:watch` | Watch mode compilation        |
-| `npm test`            | Run Jest tests                |
-| `npm run lint`        | Run ESLint                    |
-| `npm run format`      | Format with Prettier          |
+---
 
-## Publishing Your Plugin to npm
+## Packaging and publishing
 
-This template is marked `"private": true` in `package.json` so that the template itself is never accidentally published to npm. The automated release workflow (`release.yml`) will also skip the npm publish step while this flag is set.
+The template ships with `"private": true`. It can never be published
+accidentally: `prepublishOnly` runs `scripts/check-publishable.mjs`, and the
+release workflow skips every publish job while the package is private.
 
-When you are ready to publish **your own plugin** derived from this template:
+When your derived package is ready:
 
-### Manual publish
+1. Remove `"private": true` from `package.json`.
+2. Set the real `name`, `description`, `author`, `repository`, `bugs` and
+   `homepage` (the initializer does this).
+3. Configure **Trusted Publishing** on npmjs.com:
+   - package → Settings → Trusted Publisher → GitHub Actions;
+   - owner, repository and workflow file `release.yml`.
+4. Push to `main`.
 
-1. Set your plugin's `name`, `version`, `description`, `author`, and `repository` in `package.json`
-2. Remove the `"private": true` line from `package.json`
-3. Build and publish:
+What happens next:
+
+- **release-please** opens a release PR from Conventional Commits and maintains
+  `CHANGELOG.md`.
+- Merging the release PR publishes the release with `--provenance` through OIDC.
+  No `NPM_TOKEN` secret is needed.
+- Pushes to `main` that are not releases publish a `canary` version.
+- `npm run check:package` locally runs the same packaging gates as CI.
+
+Manual publish (not recommended once automation is enabled):
 
 ```bash
 npm run build
-npm publish
+npm run check:package
+npm publish --access public
 ```
 
-The `prepublishOnly` script ensures TypeScript is compiled before every publish.
+---
 
-### Automated publish via GitHub Actions
+## Scripts
 
-The included `release.yml` workflow uses [semantic-release](https://semantic-release.gitbook.io/) to publish on every merge to `main`:
+| Script                            | Description                            |
+| --------------------------------- | -------------------------------------- |
+| `npm run build`                   | Clean `dist/` and compile TypeScript   |
+| `npm run build:watch`             | Watch mode compilation                 |
+| `npm test`                        | Build and run all tests                |
+| `npm run test:unit`               | Unit tests only                        |
+| `npm run test:integration`        | Build and run integration tests        |
+| `npm run test:coverage`           | Unit coverage with thresholds          |
+| `npm run lint` / `lint:fix`       | ESLint with zero warnings              |
+| `npm run format` / `format:check` | Prettier                               |
+| `npm run verify`                  | Verify build output and public exports |
+| `npm run check:size`              | Tarball size budget                    |
+| `npm run check:publint`           | Package lint                           |
+| `npm run check:types`             | Are the Types Wrong                    |
+| `npm run check:package`           | Build + all packaging checks           |
+| `npm run template:init`           | Initialize a derived package           |
+| `npm run template:check`          | Publishability check                   |
 
-1. Complete the manual steps above (remove `"private"`, set package metadata)
-2. Create an npm **Automation token** at <https://www.npmjs.com/settings/\<user\>/tokens>
-3. Add it as the `NPM_TOKEN` secret in your repo: **Settings → Secrets and variables → Actions**
+---
 
-After that, every merge to `main` that follows [Conventional Commits](https://www.conventionalcommits.org/) will automatically version, tag, and publish the package.
+## Documentation workflow
+
+[`docs/01-canonical/AI_WIKI.md`](docs/01-canonical/AI_WIKI.md) is the single
+source of truth for architecture and rationale. [`AGENTS.md`](AGENTS.md) is the
+short pointer agents read first.
+
+Non-trivial changes require a dated research note in `docs/02-research/` and a
+plan in `docs/03-plans/` **before** source edits. Decisions that need
+justification go in `docs/04-decisions/`. After implementation, update the wiki
+in the same change. Source files contain only TSDoc and `TODO(template):`
+markers; rationale lives in the wiki.
+
+---
 
 ## Contributing
 
-Contributions welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
-Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages:
+Use [Conventional Commits](https://www.conventionalcommits.org/):
 
-- `feat:` — new feature (minor version bump)
-- `fix:` — bug fix (patch version bump)
-- `BREAKING CHANGE:` in footer — major version bump
+- `feat:` — new feature (minor release)
+- `fix:` — bug fix (patch release)
+- `feat!:` or `BREAKING CHANGE:` — major release
+
+---
 
 ## License
 
-[Apache-2.0](LICENSE)
+[MIT](LICENSE)

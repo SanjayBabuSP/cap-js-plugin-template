@@ -1,10 +1,20 @@
 /**
- * CAP Plugin Entrypoint
+ * CAP auto-discovery entrypoint.
  *
- * This file is the auto-discovery entrypoint for CAP plugins.
- * CAP loads any npm package that has a `cds-plugin.js` in its root.
- *
- * Plugin logic is authored in TypeScript at src/cds-plugin.ts.
- * Run `npm run build` to compile to dist/ before publishing or testing.
+ * CAP loads `<package>/cds-plugin` for every dependency that exposes it. The
+ * implementation lives in TypeScript at `src/cds-plugin.ts` and is compiled to
+ * `dist/cds-plugin.js` by `npm run build`.
  */
-require('./dist/cds-plugin');
+try {
+  require('./dist/cds-plugin');
+} catch (error) {
+  if (
+    error &&
+    error.code === 'MODULE_NOT_FOUND' &&
+    String(error.message).includes('dist/cds-plugin')
+  ) {
+    error.message =
+      'cap-js-plugin-template: dist/cds-plugin.js is missing. Run "npm run build" before loading the plugin.';
+  }
+  throw error;
+}
