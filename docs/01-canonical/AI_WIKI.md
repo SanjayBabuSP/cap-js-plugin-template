@@ -196,6 +196,15 @@ and Are the Types Wrong.
 
 ## 10. Change ledger
 
+### 2026-11-28 — CI lockfile and peer resolution
+
+- Pinned `@eslint/js` ^9 as a direct devDependency (the flat config imports it
+  anyway) and regenerated `package-lock.json` with npm 10. The previous npm 12
+  lock carried a nested `@eslint/js` 10 peer chain from `@sap/cds-dk`, which
+  npm 10 rejected with `Missing: eslint@10.16.0 from lock file`.
+- Verified `npm ci` with npm 10.8.2, 10.9.4, 11.6.0 and 12.2, plus a clean
+  npm 10 install running lint, format, build, unit and integration tests.
+
 ### 2026-11-28 — initial production template
 
 - Reworked the starter into a typed, publishable CAP plugin template inspired

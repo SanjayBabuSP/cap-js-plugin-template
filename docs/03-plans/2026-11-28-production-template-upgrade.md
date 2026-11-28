@@ -31,6 +31,8 @@ guarded release automation and a reusable documentation workflow.
 - [x] Add the docs tree, templates, API reference and AI wiki.
 - [x] Generate a plugin-focused README for derived packages.
 - [x] Align `package.json` license with the MIT `LICENSE`.
+- [x] Pin `@eslint/js` ^9 and regenerate the lockfile with npm 10 so CI's
+      Node 20/22 `npm ci` jobs resolve the same tree.
 
 ## Tests
 
@@ -52,6 +54,8 @@ npm test
 ```
 
 Final run: all passed. `npm audit --omit=dev` reported 0 vulnerabilities.
+The lockfile was rechecked with npm 10.8.2, 10.9.4, 11.6 and 12.2 `ci
+--dry-run`; a clean npm 10 install also passed lint, format, build and tests.
 
 ## Rollback
 
